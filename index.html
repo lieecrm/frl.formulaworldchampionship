@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Formula World Championship Series</title>
+<meta name="claude:search" content="Racing series website for the Formula World Championship Series with two events: Formula Elite World Championship and Formula Premier World Championship. Browse driver and constructor standings, the 2027 calendar and race results for every round. Editors can change teams, drivers, calendar and results from an Edit mode. Dark timing-board look, similar to a sim racing or e-sports league site.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky bar + full-width bands, each band has a 1120px inner wrapper.
+   Two event colors (red = Elite, light blue = Premier) on a near-black ground; slanted stripes are the one bold motif. */
+:root{
+  --bg:#0c0d12; --bg2:#13151c; --bg3:#1a1d27; --line:#252936;
+  --fg:#eceef4; --mute:#8e94a8;
+  --elite:#ff3b3b; --premier:#6cc8ff; --ink:#0c0d12;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ac:var(--fg);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--body);-webkit-text-size-adjust:100%}
+body.editing{padding-bottom:96px}
+body[data-view="elite"]{--ac:var(--elite)}
+body[data-view="premier"]{--ac:var(--premier)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg2);z-index:30}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,p,dl,dd,ol{margin:0;padding:0}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;font-weight:800;text-wrap:balance}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--bg2);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{flex:none;width:22px;height:22px;transform:skewX(-14deg);background:linear-gradient(90deg,var(--elite) 0 44%,transparent 44% 56%,var(--premier) 56%)}
+.brand-name{font:800 18px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.brand-short{display:none;font:800 20px/1 var(--display);letter-spacing:.06em}
+.right{display:flex;align-items:center;height:100%;gap:4px}
+.nav{display:flex;height:100%}
+.nav a{display:flex;align-items:center;padding:0 12px;font-weight:600;font-size:14px;color:var(--mute)}
+.nav a[data-v="home"]{--c:var(--fg)}
+.nav a[data-v="elite"]{--c:var(--elite)}
+.nav a[data-v="premier"]{--c:var(--premier)}
+.nav a[aria-current="page"]{color:var(--fg);box-shadow:inset 0 -3px 0 var(--c)}
+.nav a:hover{color:var(--fg)}
+.editbtn{appearance:none;background:none;border:1px solid var(--line);color:var(--fg);border-radius:3px;padding:6px 10px;font:600 13px var(--body);cursor:pointer}
+.editbtn[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--ink)}
+@media(max-width:700px){.brand-name{display:none}.brand-short{display:block}.nav a{padding:0 9px}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding-block:56px 44px;border-bottom:1px solid var(--line)}
+.hero::before,.hero::after{content:"";position:absolute;top:-30px;bottom:-30px;transform:skewX(-20deg)}
+.hero::before{right:-30px;width:96px;background:var(--elite)}
+.hero::after{right:90px;width:44px;background:var(--premier)}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}
+.hero h1{font-size:clamp(2.6rem,9.5vw,5.6rem);line-height:.92;letter-spacing:.005em}
+.hero h1 span{display:block}
+.lede{margin-top:18px;max-width:46ch;color:var(--mute);font-size:16px}
+@media(max-width:640px){.hero::before,.hero::after{opacity:.22}}
+
+/* event cards */
+.events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;padding-block:32px 48px}
+.card{display:flex;flex-direction:column;gap:16px;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:22px;transition:border-color .15s,background .15s}
+.card:hover{border-color:var(--ac);background:var(--bg3)}
+.c-elite{--ac:var(--elite)}.c-premier{--ac:var(--premier)}
+.card .meta{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.card h2{font-size:clamp(1.9rem,6vw,2.6rem);line-height:.95;color:var(--ac)}
+.card .row{display:grid;gap:4px;padding-top:14px;border-top:1px solid var(--line)}
+.lab{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.val{font-weight:600}
+.val small{color:var(--mute);font-weight:400;font-size:13px}
+.cd{font-family:var(--mono);font-size:13px;color:var(--ac)}
+.go{margin-top:auto;font-weight:600;color:var(--ac)}
+
+/* event page */
+.evhead{padding-block:28px 24px}
+.back{font-size:13px;color:var(--mute)}
+.back:hover{color:var(--fg)}
+.evhead h1{margin-top:14px;font-size:clamp(2.2rem,7.5vw,4.4rem);line-height:.95;color:var(--ac)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;margin-top:22px}
+.facts dd{font:800 28px/1.1 var(--display);margin-top:2px}
+.facts dd.txt{font-size:20px}
+.note{margin-top:18px;font-size:13px;color:var(--mute)}
+.nextbar{margin-top:20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:12px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:4px}
+.nextbar b{font-weight:600}
+.tabs{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg2)}
+.tabs-in{display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs-in::-webkit-scrollbar{display:none}
+.tabs button{flex:none;appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 14px var(--body);padding:14px 16px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--ac)}
+.panel{padding-block:24px 48px}
+.panel h2{font-size:1.5rem;margin-bottom:14px;letter-spacing:.02em}
+.panel h2 small{font:400 12px var(--mono);letter-spacing:.06em;color:var(--mute);margin-left:8px;text-transform:uppercase}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--bg2);border-radius:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th.num,td.num{text-align:right;font-family:var(--mono)}
+td.pos{width:48px;font-family:var(--mono);color:var(--mute)}
+tr.lead td.pos{color:var(--ac);font-weight:500}
+.who{display:flex;align-items:center;min-width:0}
+.tick{flex:none;display:inline-block;width:4px;height:22px;transform:skewX(-14deg);margin-right:12px}
+.who b{font-weight:600}
+.nat{font:500 11px var(--mono);color:var(--mute);margin-left:8px}
+.sub{display:none;color:var(--mute);font-size:12px}
+.tm{color:var(--mute);white-space:nowrap}
+.bar{display:block;height:3px;background:var(--line);margin-top:5px;min-width:64px}
+.bar i{display:block;height:100%}
+.dnf{color:#ff9a9a;font-family:var(--mono);font-size:12px}
+@media(max-width:620px){.tm,th.tm{display:none}.sub{display:block}}
+
+/* constructors */
+.cons{display:grid;gap:8px}
+.cons li{list-style:none;display:grid;grid-template-columns:36px 1fr auto;gap:4px 12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+.cons li.lead .rk{color:var(--ac)}
+.cons .rk{font-family:var(--mono);color:var(--mute)}
+.cons .nm{display:flex;align-items:center;min-width:0}
+.cons .dr{grid-column:2;color:var(--mute);font-size:13px}
+.cons .pt{grid-row:1;grid-column:3;font:500 18px var(--mono);text-align:right}
+.cons .bar{grid-column:2 / 4;margin-top:4px}
+
+/* calendar */
+.cal{display:grid;gap:8px}
+.cal li{list-style:none;display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:12px 16px}
+.cal li.next{border-color:var(--ac);background:var(--bg3)}
+.cal li.done{opacity:.6}
+.date{text-align:center;border-right:1px solid var(--line);padding-right:12px}
+.date b{display:block;font:800 30px/1 var(--display)}
+.date span{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.info{min-width:0}
+.info .rd{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ac)}
+.info h3{font-size:1.35rem;line-height:1.05;margin-top:2px}
+.info p{color:var(--mute);font-size:13px;margin-top:3px}
+.pill{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--line);border-radius:3px;color:var(--mute);white-space:nowrap}
+.next .pill{background:var(--ac);border-color:var(--ac);color:var(--ink)}
+@media(max-width:560px){.cal li{grid-template-columns:52px 1fr;gap:12px}.pill{grid-column:2;justify-self:start}}
+
+/* results */
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin}
+.chips button{flex:none;appearance:none;background:var(--bg2);border:1px solid var(--line);color:var(--mute);font:500 13px var(--mono);padding:8px 12px;border-radius:3px;cursor:pointer}
+.chips button:hover{color:var(--fg)}
+.chips button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--ink)}
+.rinfo{margin:10px 0 14px;color:var(--mute);font-size:14px}
+.rinfo b{color:var(--fg);font-weight:600}
+
+/* edit mode */
+.ed{background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:16px;min-width:0}
+.ed .edh{font-size:1.1rem;letter-spacing:.06em;color:var(--mute);margin-bottom:12px}
+.ed .lab{display:block;margin-bottom:6px}
+.erow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.in{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:3px;padding:8px 10px;font:14px var(--body);min-width:0;width:100%}
+.erow .in{flex:1 1 150px;width:auto}
+.erow .in.sm{flex:0 1 120px}
+.erow .in.xs{flex:0 1 80px}
+.erow .in.col{flex:0 0 52px;padding:2px;height:36px}
+.in:focus{outline:2px solid var(--ac);border-color:transparent}
+textarea.in{resize:vertical;line-height:1.5}
+.epos{flex:none;width:28px;font-family:var(--mono);color:var(--mute)}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.btn{appearance:none;background:var(--bg3);border:1px solid var(--line);color:var(--fg);border-radius:3px;padding:8px 12px;font:600 13px var(--body);cursor:pointer}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:var(--ink)}
+.btn.x{color:#ff9a9a}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ebar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg2);border-top:2px solid var(--ac);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.ebar .st{font-size:13px;color:var(--mute)}
+.ebar .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+footer{border-top:1px solid var(--line);padding-block:24px 36px;color:var(--mute);font-size:13px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="Formula World Championship Series, home">
+      <span class="mark"></span>
+      <span class="brand-name">Formula World Championship Series</span>
+      <span class="brand-short">FWCS</span>
+    </a>
+    <div class="right">
+      <nav class="nav" aria-label="Main menu">
+        <a href="#home" data-v="home">Home</a>
+        <a href="#elite" data-v="elite">Elite</a>
+        <a href="#premier" data-v="premier">Premier</a>
+      </nav>
+      <button type="button" class="editbtn" id="editBtn" aria-pressed="false" hidden>Edit</button>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  <div class="wrap">
+    <span>Formula World Championship Series</span>
+    <span>Sample data until edited. All driver and team names are fictional.</span>
+  </div>
+</footer>
+
+<div class="ebar" id="ebar" hidden>
+  <span class="st" id="estat" role="status"></span>
+  <div class="acts">
+    <button type="button" class="btn" id="bDiscard">Discard changes</button>
+    <button type="button" class="btn pri" id="bSave">Save</button>
+    <button type="button" class="btn" id="bDone">Done</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var PTS=[25,18,15,12,10,8,6,4,2,1];
+  var SPR=[8,7,6,5,4,3,2,1];
+  var CIRC=[
+    ['Sunrise Harbour Circuit','Sydney','AUS'],['Merapi Valley Raceway','Yogyakarta','IDN'],
+    ['Sakura Hills Circuit','Nagoya','JPN'],['Desert Crown Circuit','Riyadh','KSA'],
+    ['Costa Brava Raceway','Barcelona','ESP'],['Monte Azul Street Circuit','Nice','FRA'],
+    ['Northern Lights Ring','Helsinki','FIN'],['Alpenblick Circuit','Salzburg','AUT'],
+    ['Midlands Park Circuit','Birmingham','GBR'],['Duna Park Raceway','Budapest','HUN'],
+    ['Rio Verde Autodrome','Sao Paulo','BRA'],['Lone Star Speedway','Austin','USA']
+  ];
+  function circ(i,off){return CIRC[(i+off)%12];}
+
+  var SRC={
+    elite:{
+      name:'Formula Elite World Championship',seed:2026,rOff:0,cOff:2,
+      dates:['2027-03-14','2027-03-28','2027-04-18','2027-05-02','2027-05-23','2027-06-13','2027-07-04','2027-07-25','2027-08-15','2027-09-05','2027-09-26','2027-10-17'],
+      teams:[['Aurora Dynamics','#ff6b35'],['Vektor Racing','#4da3ff'],['Crimson Apex','#e63946'],['Nordlicht GP','#c7d3e0'],['Helix Motorsport','#b36bff'],['Solaris Works','#ffd23f'],['Ironwake Racing','#7a8599'],['Zenith Rapid','#3ddc97'],['Kitsune Speed','#ff8fb1'],['Tidal Force','#2ec4d6']],
+      drivers:[
+        ['Rafael Mendes','BRA',0,92],['Liam Hartwell','GBR',0,80],['Kenji Aoyama','JPN',1,90],['Dimas Prakoso','IDN',1,78],
+        ['Mateo Ferrante','ITA',2,88],['Oskar Lindqvist','SWE',2,74],['Felix Brandt','GER',3,86],['Noah Vermeer','NED',3,72],
+        ['Arjun Rao','IND',4,84],['Camille Rousseau','FRA',4,70],['Tomas Quintero','ESP',5,82],['Jack Callahan','AUS',5,68],
+        ['Ivan Petrovic','SRB',6,76],['Hugo Marchetti','ARG',6,64],['Haruto Sato','JPN',7,79],['Zane Whitlock','USA',7,62],
+        ['Rizky Aditya','IDN',8,73],['Mika Salonen','FIN',8,60],['Luca Bernardi','SUI',9,66],['Theo Nakamura','CAN',9,58]
+      ]
+    },
+    premier:{
+      name:'Formula Premier World Championship',seed:2027,rOff:3,cOff:5,
+      dates:['2027-03-20','2027-04-03','2027-04-24','2027-05-08','2027-05-29','2027-06-19','2027-07-10','2027-07-31','2027-08-21','2027-09-11','2027-10-02','2027-10-23'],
+      teams:[['Meridian Racing','#ff7a59'],['Pinecrest Motorsport','#4fbf67'],['Quartz GP','#8fb8ff'],['Redline Union','#ffb347'],['Skyforge','#5ce1e6'],['Tundra Racing','#d9e2ec'],['Valkyrie Speed','#c084fc'],['Wavecrest','#f4c542']],
+      drivers:[
+        ['Elias Novak','CZE',0,88],['Bima Saputra','IDN',0,76],['Carlos Duarte','POR',1,85],['Anders Holm','DEN',1,72],
+        ['Yuto Hayashi','JPN',2,83],['Pierre Delacroix','FRA',2,70],['Marco Valenti','ITA',3,81],['Kai Thompson','NZL',3,68],
+        ['Stefan Roth','AUT',4,79],['Andre Silva','BRA',4,66],['Dewa Mahendra','IDN',5,77],['Ben Fairchild','GBR',5,63],
+        ['Mateusz Kowal','POL',6,74],['Diego Salazar','CHI',6,61],['Nico Hartmann','GER',7,71],['Ryo Tanabe','JPN',7,59]
+      ]
+    }
+  };
+  var KEYS=['elite','premier'];
+
+  function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function clone(o){return JSON.parse(JSON.stringify(o));}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function col(c){return /^#[0-9a-fA-F]{6}$/.test(c||'')?c:'#888888';}
+
+  function defaultEvent(src){
+    var rnd=mulberry(src.seed),rounds=[];
+    for(var i=0;i<12;i++){
+      var rows=src.drivers.map(function(d,idx){return {idx:idx,s:d[3]+(rnd()+rnd()+rnd()-1.5)*22,dnf:rnd()<0.07};});
+      var ok=rows.filter(function(x){return !x.dnf;}).sort(function(a,b){return b.s-a.s;});
+      var bad=rows.filter(function(x){return x.dnf;});
+      var c=circ(i,src.rOff);
+      rounds.push({n:c[0],city:c[1],cc:c[2],order:ok.concat(bad).map(function(x){return {d:x.idx,x:x.dnf?1:0};})});
+    }
+    return {
+      name:src.name,seasonRes:'Season 2026',seasonCal:'Season 2027',
+      teams:src.teams.map(function(t){return {n:t[0],c:t[1]};}),
+      drivers:src.drivers.map(function(d){return {n:d[0],nat:d[1],t:d[2]};}),
+      cal:src.dates.map(function(d,i){var c=circ(i,src.cOff);return {date:d,n:c[0],city:c[1],cc:c[2]};}),
+      rounds:rounds
+    };
+  }
+
+  var DAY=new Intl.DateTimeFormat('en-GB',{day:'numeric',timeZone:'Asia/Jakarta'});
+  var MON=new Intl.DateTimeFormat('en-GB',{month:'short',timeZone:'Asia/Jakarta'});
+  var LONG=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
+  var OPEN=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
+  function at(iso){return new Date(iso+'T20:00:00+07:00');}
+  function valid(d){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(at(d).getTime());}
+
+  var LIVE={
+    site:{eyebrow:'Season 2027 opens '+OPEN.format(at('2027-03-14')),lede:'Two championships, one series. Pick an event to see standings, the calendar and race results.'},
+    events:{elite:defaultEvent(SRC.elite),premier:defaultEvent(SRC.premier)}
+  };
+  var draft=null,editing=false,canEdit=false,db=null,ready=false,status='';
+  var views=['home','elite','premier'];
+  var view='home',tab='standings',round=0;
+  var app=document.getElementById('app');
+
+  function cur(){return editing?draft:LIVE;}
+  function isDirty(){return editing&&JSON.stringify(draft)!==JSON.stringify(LIVE);}
+
+  function derive(ev){
+    var tot=ev.drivers.map(function(){return {pts:0,wins:0};});
+    ev.rounds.forEach(function(r){
+      r.order.forEach(function(o,i){var t=tot[o.d];if(!t||o.x)return;t.pts+=PTS[i]||0;if(i===0)t.wins++;});
+      if(r.sprint&&r.sprint.order)r.sprint.order.forEach(function(o,i){var t=tot[o.d];if(!t||o.x)return;t.pts+=SPR[i]||0;});
+    });
+    var st=tot.map(function(t,i){return {idx:i,pts:t.pts,wins:t.wins};}).sort(function(a,b){return b.pts-a.pts||b.wins-a.wins||a.idx-b.idx;});
+    var tt=ev.teams.map(function(t,i){return {idx:i,pts:0};});
+    ev.drivers.forEach(function(d,i){if(tt[d.t])tt[d.t].pts+=tot[i].pts;});
+    tt.sort(function(a,b){return b.pts-a.pts||a.idx-b.idx;});
+    return {st:st,cons:tt};
+  }
+  function teamOf(ev,d){return ev.teams[d.t]||{n:'No team',c:'#888888'};}
+  function champ(ev){var D=derive(ev);if(!D.st.length)return null;var s=D.st[0],d=ev.drivers[s.idx];return {d:d,team:teamOf(ev,d),pts:s.pts};}
+  function nextRace(ev){
+    var now=Date.now(),best=null;
+    ev.cal.forEach(function(c,i){if(!valid(c.date))return;var t=at(c.date);if(t.getTime()>now&&(!best||t<best.t))best={i:i,t:t};});
+    return best;
+  }
+  function cdText(t){
+    var m=Math.floor((t.getTime()-Date.now())/60000);
+    if(m<=0)return 'Starting soon';
+    var d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
+    return d+'d '+h+'h '+mi+'m left';
+  }
+  function cdEl(ev){
+    var n=nextRace(ev);
+    return n?'<span class="cd" data-t="'+n.t.getTime()+'">'+cdText(n.t)+'</span>':'';
+  }
+
+  /* form helpers (edit mode) */
+  function fid(path){return 'f-'+path.replace(/\./g,'-');}
+  function inp(path,val,cls,label,type){
+    return '<input class="in '+(cls||'')+'" id="'+fid(path)+'" data-b="'+path+'" type="'+(type||'text')+'" value="'+esc(val)+'" aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" autocomplete="off">';
+  }
+  function sel(path,opts,val,label){
+    return '<select class="in" id="'+fid(path)+'" data-b="'+path+'" data-num="1" aria-label="'+esc(label)+'">'+
+      opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';
+  }
+  function btn(label,act,i,cls,disabled,title){
+    return '<button type="button" class="btn '+(cls||'')+'" data-act="'+act+'" data-i="'+i+'"'+(disabled?' disabled':'')+(title?' title="'+esc(title)+'"':'')+'>'+label+'</button>';
+  }
+
+  /* home */
+  function homeCard(key){
+    var ev=cur().events[key],c=champ(ev),n=nextRace(ev);
+    var next=n?'<div class="val">'+esc(ev.cal[n.i].n)+'<br><small>'+LONG.format(n.t)+'</small></div>'+cdEl(ev):'<div class="val">No upcoming round</div>';
+    var champHtml=c?esc(c.d.n)+' <small>'+esc(c.team.n)+' &middot; '+c.pts+' pts</small>':'&ndash;';
+    return '<a class="card c-'+key+'" href="#'+key+'">'+
+      '<div class="meta">'+ev.cal.length+' rounds &middot; '+ev.drivers.length+' drivers &middot; '+ev.teams.length+' teams</div>'+
+      '<h2>'+esc(ev.name)+'</h2>'+
+      '<div class="row"><span class="lab">'+esc(ev.seasonRes)+' champion</span><div class="val">'+champHtml+'</div></div>'+
+      '<div class="row"><span class="lab">Next round</span>'+next+'</div>'+
+      '<span class="go">Open event &rarr;</span></a>';
+  }
+  function home(){
+    var site=cur().site;
+    var h='<section class="hero"><div class="wrap">'+
+      '<p class="eyebrow">'+esc(site.eyebrow)+'</p>'+
+      '<h1><span>Formula World</span><span>Championship Series</span></h1>'+
+      '<p class="lede">'+esc(site.lede)+'</p></div></section>';
+    if(editing){
+      h+='<section class="wrap" style="padding-top:24px"><div class="ed"><h3 class="edh">Home text</h3>'+
+        '<label class="lab" for="'+fid('site.eyebrow')+'">Small line above the title</label>'+
+        '<div class="erow">'+inp('site.eyebrow',site.eyebrow,'','Small line above the title')+'</div>'+
+        '<label class="lab" for="'+fid('site.lede')+'">Intro text</label>'+
+        '<textarea class="in" id="'+fid('site.lede')+'" data-b="site.lede" rows="3" aria-label="Intro text">'+esc(site.lede)+'</textarea>'+
+        '<p class="note">Change event names, teams, drivers, calendar and results inside each event.</p></div></section>';
+    }
+    return h+'<section class="wrap events">'+homeCard('elite')+homeCard('premier')+'</section>';
+  }
+
+  /* event tabs */
+  function who(ev,d){
+    var t=teamOf(ev,d);
+    return '<div class="who"><span class="tick" style="background:'+col(t.c)+'"></span><div><b>'+esc(d.n)+'</b><span class="nat">'+esc(d.nat)+'</span><span class="sub">'+esc(t.n)+'</span></div></div>';
+  }
+
+  function standings(ev){
+    var D=derive(ev);
+    if(!D.st.length)return '<h2>Driver standings</h2><p class="rinfo">No drivers yet.</p>';
+    var max=D.st[0].pts||1;
+    var rows=D.st.map(function(s,i){
+      var d=ev.drivers[s.idx],t=teamOf(ev,d);
+      return '<tr class="'+(i===0?'lead':'')+'"><td class="pos">'+(i+1)+'</td><td>'+who(ev,d)+'</td><td class="tm">'+esc(t.n)+'</td>'+
+        '<td class="num">'+s.wins+'</td><td class="num"><span>'+s.pts+'</span><span class="bar"><i style="width:'+Math.round(s.pts/max*100)+'%;background:'+col(t.c)+'"></i></span></td></tr>';
+    }).join('');
+    return '<h2>Driver standings <small>'+esc(ev.seasonRes)+' &middot; final</small></h2>'+
+      '<div class="tbl"><table><thead><tr><th>Pos</th><th>Driver</th><th class="tm">Team</th><th class="num">Wins</th><th class="num">Points</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+
+  function teamsDriversEd(ev,key){
+    var p='events.'+key+'.';
+    var opts=ev.teams.map(function(t,i){return [i,t.n];});
+    var h='<div class="ed"><h3 class="edh">Teams</h3>'+
+      ev.teams.map(function(t,i){
+        var used=ev.drivers.some(function(d){return d.t===i;});
+        return '<div class="erow">'+inp(p+'teams.'+i+'.n',t.n,'','Team name')+inp(p+'teams.'+i+'.c',col(t.c),'col','Team color','color')+
+          btn('Remove','del-team',i,'x',used,used?'Move its drivers to another team first':'')+'</div>';
+      }).join('')+
+      '<div class="erow">'+btn('Add team','add-team',0,'')+'</div></div>';
+    h+='<div class="ed"><h3 class="edh">Drivers</h3>'+
+      ev.drivers.map(function(d,i){
+        return '<div class="erow">'+inp(p+'drivers.'+i+'.n',d.n,'','Driver name')+inp(p+'drivers.'+i+'.nat',d.nat,'xs','Country code')+
+          sel(p+'drivers.'+i+'.t',opts,d.t,'Team')+btn('Remove','del-driver',i,'x')+'</div>';
+      }).join('')+
+      '<div class="erow">'+btn('Add driver','add-driver',0,'',!ev.teams.length,'Add a team first')+'</div></div>'+
+      '<p class="note">Points are calculated from the Results tab: '+PTS.join(', ')+' for P1 to P10, none for a DNF. Sprint races add '+SPR.join(', ')+' for P1 to P8. Wins and both standings update by themselves.</p>';
+    return '<h2>Teams and drivers</h2>'+h;
+  }
+
+  function constructors(ev){
+    var D=derive(ev);
+    if(!D.cons.length)return '<h2>Constructor standings</h2><p class="rinfo">No teams yet.</p>';
+    var max=D.cons[0].pts||1;
+    var items=D.cons.map(function(c,i){
+      var t=ev.teams[c.idx];
+      var drv=ev.drivers.filter(function(d){return d.t===c.idx;}).map(function(d){return esc(d.n);}).join(' &middot; ');
+      return '<li class="'+(i===0?'lead':'')+'"><span class="rk">'+(i+1)+'</span><span class="nm"><span class="tick" style="background:'+col(t.c)+'"></span><b>'+esc(t.n)+'</b></span><span class="pt">'+c.pts+'</span>'+
+        '<span class="dr">'+drv+'</span><span class="bar"><i style="width:'+Math.round(c.pts/max*100)+'%;background:'+col(t.c)+'"></i></span></li>';
+    }).join('');
+    return '<h2>Constructor standings <small>'+esc(ev.seasonRes)+' &middot; final</small></h2><ol class="cons">'+items+'</ol>';
+  }
+
+  function calendar(ev){
+    var nr=nextRace(ev),now=Date.now();
+    var items=ev.cal.map(function(c,i){
+      var ok=valid(c.date),t=ok?at(c.date):null,done=ok&&t.getTime()<now,isNext=nr&&nr.i===i;
+      var where=[c.city,c.cc].filter(function(x){return x;}).map(esc).join(', ');
+      var when=ok?LONG.format(t)+' &middot; 20:00 WIB':'Date to be confirmed';
+      return '<li class="'+(isNext?'next':'')+(done?' done':'')+'"><div class="date"><b>'+(ok?DAY.format(t):'&ndash;')+'</b><span>'+(ok?MON.format(t):'TBC')+'</span></div>'+
+        '<div class="info"><span class="rd">Round '+String(i+1).padStart(2,'0')+'</span><h3>'+esc(c.n)+'</h3><p>'+(where?where+' &middot; ':'')+when+'</p></div>'+
+        '<span class="pill">'+(done?'Done':isNext?'Next':'Scheduled')+'</span></li>';
+    }).join('');
+    return '<h2>Calendar <small>'+esc(ev.seasonCal)+' &middot; '+ev.cal.length+' rounds</small></h2>'+(items?'<ol class="cal">'+items+'</ol>':'<p class="rinfo">No rounds yet.</p>');
+  }
+
+  function calEd(ev,key){
+    var p='events.'+key+'.cal.';
+    var rows=ev.cal.map(function(c,i){
+      return '<div class="erow"><span class="epos">'+(i+1)+'</span>'+inp(p+i+'.date',c.date,'sm','Date','date')+inp(p+i+'.n',c.n,'','Circuit')+
+        inp(p+i+'.city',c.city,'sm','City')+inp(p+i+'.cc',c.cc,'xs','Country code')+btn('Remove','del-cal',i,'x')+'</div>';
+    }).join('');
+    return '<h2>Calendar <small>'+esc(ev.seasonCal)+'</small></h2><div class="ed">'+rows+'<div class="erow">'+btn('Add round','add-cal',0,'')+'</div></div>'+
+      '<p class="note">Rows are sorted by date when you save.</p>';
+  }
+
+  function roundChips(ev,rr){
+    return '<div class="chips" role="group" aria-label="Select round">'+ev.rounds.map(function(x,i){
+      return '<button type="button" data-round="'+(i+1)+'" aria-pressed="'+(rr===i+1)+'" title="'+esc(x.n)+'">R'+(i+1)+'</button>';
+    }).join('')+'</div>';
+  }
+
+  function results(ev,key){
+    var n=ev.rounds.length;
+    if(!n&&!editing)return '<h2>Race results <small>'+esc(ev.seasonRes)+'</small></h2><p class="rinfo">No results yet.</p>';
+    var rr=n?Math.min(round||n,n):0;
+    var h='<h2>Race results <small>'+esc(ev.seasonRes)+'</small></h2>';
+    if(editing){
+      h+=(n?roundChips(ev,rr):'');
+      h+='<div class="erow" style="margin-bottom:12px">'+btn('Add round','add-round',0,'')+(n?btn('Remove this round','del-round',0,'x'):'')+'</div>';
+      if(n)h+=resultsEd(ev,key,rr);
+      return h;
+    }
+    var r=ev.rounds[rr-1];
+    var rows=r.order.map(function(o,i){
+      var d=ev.drivers[o.d];if(!d)return '';
+      var t=teamOf(ev,d);
+      return '<tr class="'+(i===0&&!o.x?'lead':'')+'"><td class="pos">'+(o.x?'&ndash;':i+1)+'</td><td>'+who(ev,d)+'</td><td class="tm">'+esc(t.n)+'</td>'+
+        '<td class="num">'+(o.x?'<span class="dnf">DNF</span>':(PTS[i]||0))+'</td></tr>';
+    }).join('');
+    var where=[r.city,r.cc].filter(function(x){return x;});
+    return h+roundChips(ev,rr)+
+      '<p class="rinfo"><b>Round '+rr+'</b> &middot; '+esc(r.n)+(where.length?', '+where.map(esc).join(' ('):'')+(where.length>1?')':'')+'</p>'+
+      '<div class="tbl"><table><thead><tr><th>Pos</th><th>Driver</th><th class="tm">Team</th><th class="num">Points</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+sprintHtml(ev,r);
+  }
+
+  function sprintHtml(ev,r){
+    if(!r.sprint||!r.sprint.order||!r.sprint.order.length)return '';
+    var rows=r.sprint.order.map(function(o,i){
+      var d=ev.drivers[o.d];if(!d)return '';
+      var t=teamOf(ev,d);
+      return '<tr class="'+(i===0&&!o.x?'lead':'')+'"><td class="pos">'+(o.x?'&ndash;':i+1)+'</td><td>'+who(ev,d)+'</td><td class="tm">'+esc(t.n)+'</td>'+
+        '<td class="num">'+(o.x?'<span class="dnf">DNF</span>':(SPR[i]||0))+'</td></tr>';
+    }).join('');
+    return '<p class="rinfo" style="margin-top:24px"><b>Sprint race</b> &middot; points for P1 to P8</p>'+
+      '<div class="tbl"><table><thead><tr><th>Pos</th><th>Driver</th><th class="tm">Team</th><th class="num">Points</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+
+  function sprintEd(ev,p,r,opts){
+    if(!r.sprint)return '<div class="ed"><h3 class="edh">Sprint race</h3><div class="erow">'+btn('Add sprint race to this round','add-sprint',0,'')+'</div>'+
+      '<p class="note" style="margin-top:0">Optional. A sprint race gives '+SPR.join(', ')+' points for P1 to P8 and counts in both standings.</p></div>';
+    var sp=p+'.sprint';
+    return '<div class="ed"><h3 class="edh">Sprint race, top to bottom</h3>'+
+      r.sprint.order.map(function(o,i){
+        return '<div class="erow"><span class="epos">'+(i+1)+'</span>'+sel(sp+'.order.'+i+'.d',opts,o.d,'Sprint driver in position '+(i+1))+
+          '<label class="chk" for="'+fid(sp+'.order.'+i+'.x')+'"><input type="checkbox" id="'+fid(sp+'.order.'+i+'.x')+'" data-b="'+sp+'.order.'+i+'.x"'+(o.x?' checked':'')+'> DNF</label>'+
+          btn('&uarr;','s-row-up',i,'',i===0,'Move up')+btn('&darr;','s-row-down',i,'',i===r.sprint.order.length-1,'Move down')+btn('Remove','s-del-row',i,'x')+'</div>';
+      }).join('')+
+      '<div class="erow">'+btn('Add driver to the sprint','s-add-row',0,'',!ev.drivers.length)+btn('Remove sprint race','del-sprint',0,'x')+'</div>'+
+      '<p class="note" style="margin-top:0">Sprint points: '+SPR.join(', ')+' for P1 to P8, none for a DNF.</p></div>';
+  }
+
+  function resultsEd(ev,key,rr){
+    var p='events.'+key+'.rounds.'+(rr-1);
+    var r=ev.rounds[rr-1];
+    var opts=ev.drivers.map(function(d,i){return [i,d.n];});
+    var h='<div class="ed"><div class="erow">'+inp(p+'.n',r.n,'','Circuit')+inp(p+'.city',r.city,'sm','City')+inp(p+'.cc',r.cc,'xs','Country code')+'</div></div>';
+    h+='<div class="ed"><h3 class="edh">Finishing order, top to bottom</h3>'+
+      r.order.map(function(o,i){
+        return '<div class="erow"><span class="epos">'+(i+1)+'</span>'+sel(p+'.order.'+i+'.d',opts,o.d,'Driver in position '+(i+1))+
+          '<label class="chk" for="'+fid(p+'.order.'+i+'.x')+'"><input type="checkbox" id="'+fid(p+'.order.'+i+'.x')+'" data-b="'+p+'.order.'+i+'.x"'+(o.x?' checked':'')+'> DNF</label>'+
+          btn('&uarr;','row-up',i,'',i===0,'Move up')+btn('&darr;','row-down',i,'',i===r.order.length-1,'Move down')+btn('Remove','del-row',i,'x')+'</div>';
+      }).join('')+
+      '<div class="erow">'+btn('Add driver to this round','add-row',0,'',!ev.drivers.length)+'</div></div>'+
+      '<p class="note">Put a driver who did not finish at the bottom and tick DNF. Position decides the points.</p>';
+    h+=sprintEd(ev,p,r,opts);
+    return h;
+  }
+
+  var TABS=[['standings','Standings'],['constructors','Constructors'],['calendar','Calendar'],['results','Results']];
+
+  function eventPage(key){
+    var ev=cur().events[key],c=champ(ev),n=nextRace(ev);
+    var nb=n?'<div class="nextbar"><span class="lab">Next round</span><b>'+esc(ev.cal[n.i].n)+'</b><span>'+LONG.format(n.t)+'</span>'+cdEl(ev)+'</div>':'';
+    var body;
+    if(tab==='standings')body=editing?teamsDriversEd(ev,key):standings(ev);
+    else if(tab==='constructors')body=constructors(ev);
+    else if(tab==='calendar')body=editing?calEd(ev,key):calendar(ev);
+    else body=results(ev,key);
+    var tabs=TABS.map(function(t){
+      return '<button type="button" role="tab" id="tab-'+t[0]+'" data-tab="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+t[1]+'</button>';
+    }).join('');
+    var nameEd=editing?'<section class="wrap"><div class="ed"><label class="lab" for="'+fid('events.'+key+'.name')+'">Event name</label><div class="erow">'+inp('events.'+key+'.name',ev.name,'','Event name')+'</div>'+
+      '<label class="lab" for="'+fid('events.'+key+'.seasonRes')+'">Season name for standings and results</label><div class="erow">'+inp('events.'+key+'.seasonRes',ev.seasonRes,'','Season name for standings and results')+'</div>'+
+      '<label class="lab" for="'+fid('events.'+key+'.seasonCal')+'">Season name for the calendar</label><div class="erow">'+inp('events.'+key+'.seasonCal',ev.seasonCal,'','Season name for the calendar')+'</div></div></section>':'';
+    return '<section class="wrap evhead"><a class="back" href="#home">&larr; All events</a>'+
+      '<h1>'+esc(ev.name)+'</h1>'+
+      '<dl class="facts"><div><dt class="lab">Rounds</dt><dd>'+ev.cal.length+'</dd></div><div><dt class="lab">Drivers</dt><dd>'+ev.drivers.length+'</dd></div><div><dt class="lab">Teams</dt><dd>'+ev.teams.length+'</dd></div>'+
+      '<div><dt class="lab">'+esc(ev.seasonRes)+' champion</dt><dd class="txt">'+(c?esc(c.d.n):'&ndash;')+'</dd></div></dl>'+nb+'</section>'+nameEd+
+      '<div class="tabs"><div class="wrap"><div class="tabs-in" role="tablist" aria-label="Event sections">'+tabs+'</div></div></div>'+
+      '<section class="wrap panel" role="tabpanel" aria-labelledby="tab-'+tab+'">'+body+'</section>';
+  }
+
+  /* render */
+  function updateBar(){
+    var bar=document.getElementById('ebar');
+    bar.hidden=!editing;
+    document.body.classList.toggle('editing',editing);
+    var eb=document.getElementById('editBtn');
+    eb.hidden=!canEdit;
+    eb.textContent=editing?'Editing':'Edit';
+    eb.setAttribute('aria-pressed',editing?'true':'false');
+    if(!editing)return;
+    var dirty=isDirty();
+    document.getElementById('estat').textContent=status||(dirty?'Editing. You have unsaved changes.':'Editing. No unsaved changes.');
+    document.getElementById('bSave').disabled=!dirty;
+    document.getElementById('bDiscard').disabled=!dirty;
+    document.getElementById('bDone').disabled=dirty;
+  }
+  function setStatus(s){status=s;updateBar();}
+
+  function render(focusSel){
+    document.body.setAttribute('data-view',view);
+    var links=document.querySelectorAll('.nav a');
+    for(var i=0;i<links.length;i++){
+      if(links[i].getAttribute('data-v')===view)links[i].setAttribute('aria-current','page');else links[i].removeAttribute('aria-current');
+    }
+    if(!ready){app.innerHTML='<section class="wrap" style="padding-block:48px"><p class="rinfo">Loading&hellip;</p></section>';updateBar();return;}
+    app.innerHTML=view==='home'?home():eventPage(view);
+    updateBar();
+    if(focusSel){var el=app.querySelector(focusSel);if(el&&el.focus)el.focus({preventScroll:true});}
+  }
+
+  function route(){
+    var h=(location.hash||'#home').slice(1);
+    view=views.indexOf(h)>=0?h:'home';
+    tab='standings';round=0;
+    render();
+    window.scrollTo(0,0);
+  }
+
+  /* edit actions */
+  function setPath(obj,path,val){var k=path.split('.');for(var i=0;i<k.length-1;i++)obj=obj[k[i]];obj[k[k.length-1]]=val;}
+  function act(a,i){
+    var ev=draft.events[view];if(!ev)return;
+    var n=ev.rounds.length,rr=n?Math.min(round||n,n):0,r=ev.rounds[rr-1],list=null;
+    if(a.indexOf('s-')===0){a=a.slice(2);list=r&&r.sprint?r.sprint.order:null;}
+    else list=r?r.order:null;
+    if(a==='add-team')ev.teams.push({n:'New team',c:'#888888'});
+    else if(a==='del-team'){
+      if(!ev.drivers.some(function(d){return d.t===i;})){ev.teams.splice(i,1);ev.drivers.forEach(function(d){if(d.t>i)d.t--;});}
+    }
+    else if(a==='add-driver')ev.drivers.push({n:'New driver',nat:'',t:0});
+    else if(a==='del-driver'){
+      ev.drivers.splice(i,1);
+      ev.rounds.forEach(function(x){
+        var fx=function(l){return l.filter(function(o){return o.d!==i;}).map(function(o){return o.d>i?{d:o.d-1,x:o.x}:o;});};
+        x.order=fx(x.order);
+        if(x.sprint&&x.sprint.order)x.sprint.order=fx(x.sprint.order);
+      });
+    }
+    else if(a==='add-cal')ev.cal.push({date:'',n:'New circuit',city:'',cc:''});
+    else if(a==='del-cal')ev.cal.splice(i,1);
+    else if(a==='add-round'){ev.rounds.push({n:'New circuit',city:'',cc:'',order:[]});round=ev.rounds.length;}
+    else if(a==='del-round'&&r){ev.rounds.splice(rr-1,1);round=Math.min(rr,ev.rounds.length);}
+    else if(a==='add-sprint'&&r)r.sprint={order:[]};
+    else if(a==='del-sprint'&&r)delete r.sprint;
+    else if(a==='add-row'&&list){
+      var used={};list.forEach(function(o){used[o.d]=1;});
+      for(var k=0;k<ev.drivers.length;k++){if(!used[k]){list.push({d:k,x:0});break;}}
+    }
+    else if(a==='del-row'&&list)list.splice(i,1);
+    else if((a==='row-up'||a==='row-down')&&list){
+      var j=a==='row-up'?i-1:i+1;
+      if(j>=0&&j<list.length){var t=list[i];list[i]=list[j];list[j]=t;}
+    }
+    status='';
+    render();
+  }
+
+  app.addEventListener('click',function(e){
+    var b=e.target.closest('[data-tab],[data-round],[data-act]');
+    if(!b)return;
+    if(b.getAttribute('data-act')){if(editing)act(b.getAttribute('data-act'),+b.getAttribute('data-i'));return;}
+    if(b.getAttribute('data-tab')){tab=b.getAttribute('data-tab');render('[data-tab="'+tab+'"]');}
+    else{round=+b.getAttribute('data-round');render('[data-round="'+round+'"]');}
+  });
+  app.addEventListener('input',function(e){
+    var t=e.target,b=t.getAttribute&&t.getAttribute('data-b');
+    if(!b||!editing)return;
+    var v=t.type==='checkbox'?(t.checked?1:0):t.value;
+    if(t.getAttribute('data-num'))v=+v;
+    setPath(draft,b,v);
+    status='';
+    updateBar();
+  });
+  window.addEventListener('hashchange',route);
+
+  document.getElementById('editBtn').addEventListener('click',function(){
+    if(!editing){startEdit();}
+    else if(!isDirty()){editing=false;draft=null;status='';render();}
+    else setStatus('Save or discard your changes first.');
+  });
+  document.getElementById('bDone').addEventListener('click',function(){
+    if(editing&&!isDirty()){editing=false;draft=null;status='';render();}
+  });
+  document.getElementById('bDiscard').addEventListener('click',function(){
+    if(editing){draft=clone(LIVE);status='Changes discarded.';render();}
+  });
+  document.getElementById('bSave').addEventListener('click',function(){save();});
+
+  var adminPw='';
+
+  async function check(pw){
+    try{
+      var r=await fetch('/api/content?check=1',{headers:{'x-admin-password':pw},cache:'no-store'});
+      return r.status;
+    }catch(e){return 0;}
+  }
+  async function startEdit(){
+    try{adminPw=sessionStorage.getItem('fwcs-pw')||'';}catch(x){adminPw='';}
+    if(!adminPw)adminPw=window.prompt('Admin password')||'';
+    if(!adminPw)return;
+    var s=await check(adminPw);
+    if(s!==200){
+      adminPw='';
+      try{sessionStorage.removeItem('fwcs-pw');}catch(x){}
+      window.alert(s===401?'Wrong password.':'Editing is not set up yet. Check the storage and ADMIN_PASSWORD settings in Vercel.');
+      return;
+    }
+    try{sessionStorage.setItem('fwcs-pw',adminPw);}catch(x){}
+    editing=true;draft=clone(LIVE);status='';render();
+  }
+
+  async function save(){
+    if(!editing||!isDirty())return;
+    var bad=false;
+    KEYS.forEach(function(k){draft.events[k].cal.forEach(function(c){if(!valid(c.date))bad=true;});});
+    if(bad){setStatus('Every calendar row needs a valid date.');return;}
+    KEYS.forEach(function(k){draft.events[k].cal.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});});
+    document.getElementById('bSave').disabled=true;
+    setStatus('Saving...');
+    try{
+      var r=await fetch('/api/content',{method:'PUT',headers:{'content-type':'application/json','x-admin-password':adminPw},body:JSON.stringify({site:draft.site,events:draft.events})});
+      if(r.status===401){try{sessionStorage.removeItem('fwcs-pw');}catch(x){}throw new Error('wrong password, close edit mode and try again');}
+      if(!r.ok)throw new Error('server error '+r.status);
+      LIVE=clone(draft);
+      status='Saved. Everyone sees the new content.';
+      render();
+    }catch(err){
+      setStatus('Could not save: '+(err&&err.message?err.message:'please try again.'));
+    }
+  }
+
+  function normEvent(d,fallback){
+    try{
+      var e=clone(d);
+      if(!Array.isArray(e.teams)||!Array.isArray(e.drivers)||!Array.isArray(e.cal)||!Array.isArray(e.rounds))return null;
+      e.name=String(e.name||fallback);
+      e.seasonRes=String(e.seasonRes||'Season 2026');
+      e.seasonCal=String(e.seasonCal||'Season 2027');
+      e.rounds.forEach(function(r){
+        if(!Array.isArray(r.order))r.order=[];
+        if(r.sprint&&!Array.isArray(r.sprint.order))r.sprint.order=[];
+      });
+      return e;
+    }catch(x){return null;}
+  }
+
+  async function init(){
+    canEdit=true;
+    try{
+      var r=await fetch('/api/content',{cache:'no-store'});
+      if(r.ok){
+        var j=await r.json(),d=j&&j.data;
+        if(d){
+          if(d.site&&typeof d.site==='object'){
+            LIVE.site={eyebrow:String(d.site.eyebrow==null?LIVE.site.eyebrow:d.site.eyebrow),lede:String(d.site.lede==null?LIVE.site.lede:d.site.lede)};
+          }
+          KEYS.forEach(function(k){
+            var e=d.events&&d.events[k]?normEvent(d.events[k],SRC[k].name):null;
+            if(e)LIVE.events[k]=e;
+          });
+        }
+      }
+    }catch(x){}
+    ready=true;
+    render();
+  }
+
+  setInterval(function(){
+    var els=document.querySelectorAll('.cd');
+    for(var i=0;i<els.length;i++){els[i].textContent=cdText(new Date(+els[i].getAttribute('data-t')));}
+  },30000);
+
+  route();
+  init();
+})();
+</script>
+
+</html>
